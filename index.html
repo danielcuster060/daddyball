@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Keokuk Football Analytics</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KFK Analytics">
+<meta name="theme-color" content="#3B0066">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.jpg">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #ffffff; --bg2: #f5f5f5; --bg3: #eeeeee;
+  --text: #111; --text2: #555; --text3: #999;
+  --border: #ddd; --border2: #ccc;
+  --purple: #6A0DAD; --purple-dark: #3B0066; --purple-light: #EDE0FF;
+  --purple2: #8B2FC9; --green: #2E7D32;
+  --radius: 8px; --radius-lg: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:#1a1a1a; --bg2:#252525; --bg3:#303030;
+    --text:#f0f0f0; --text2:#aaa; --text3:#666;
+    --border:#3a3a3a; --border2:#4a4a4a; --purple-light:#2D1A45;
+  }
+}
+body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+.app { max-width:480px; margin:0 auto; padding:12px; }
+
+/* TOP BAR */
+.top-bar { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; padding:10px 14px; background:var(--purple-dark); border-radius:var(--radius-lg); }
+.top-bar-left { display:flex; align-items:center; gap:10px; }
+.helmet-logo { width:48px; height:48px; object-fit:contain; border-radius:6px; flex-shrink:0; }
+.top-bar-titles { display:flex; flex-direction:column; }
+.top-bar-main { font-size:14px; font-weight:700; color:#E0C8FF; line-height:1.2; letter-spacing:0.2px; }
+.top-bar-sub { font-size:10px; font-weight:600; color:rgba(224,200,255,0.7); letter-spacing:1.5px; text-transform:uppercase; margin-top:2px; }
+.qtr-wrap { text-align:center; }
+.qtr-label { font-size:9px; font-weight:600; color:rgba(224,200,255,0.7); letter-spacing:1px; text-transform:uppercase; display:block; margin-bottom:3px; }
+.qtr-select { background:rgba(255,255,255,0.15); color:#fff; border:1px solid rgba(255,255,255,0.3); border-radius:6px; padding:6px 10px; font-size:14px; font-weight:700; -webkit-appearance:none; appearance:none; min-width:64px; text-align:center; cursor:pointer; }
+.qtr-select option { background:#3B0066; color:#fff; }
+
+/* TABS */
+.tab-row { display:flex; gap:5px; margin-bottom:14px; }
+.tab { flex:1; padding:8px 4px; font-size:12px; font-weight:600; border:1px solid var(--border2); border-radius:var(--radius); background:var(--bg); color:var(--text2); cursor:pointer; text-align:center; transition:all 0.15s; user-select:none; -webkit-tap-highlight-color:transparent; }
+.tab.active { background:var(--purple); color:#fff; border-color:var(--purple); }
+.tab.active.def { background:var(--purple2); border-color:var(--purple2); }
+.tab.active.st-tab { background:var(--green); border-color:var(--green); }
+.tab:active { opacity:0.8; transform:scale(0.97); }
+.section { display:none; }
+.section.active { display:block; }
+
+/* SECTION BADGE */
+.sec-badge { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+.sec-badge-label { font-size:12px; font-weight:700; color:var(--text2); text-transform:uppercase; letter-spacing:0.5px; }
+
+/* BEGIN NEW PLAY BUTTON */
+.btn-begin { width:100%; padding:14px; margin-bottom:16px; background:var(--purple-dark); color:#fff; border:none; border-radius:var(--radius-lg); font-size:15px; font-weight:700; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:all 0.15s; letter-spacing:0.2px; }
+.btn-begin:active { opacity:0.88; transform:scale(0.99); }
+.btn-begin.def { background:var(--purple2); }
+.btn-begin.st { background:var(--green); }
+
+/* FORM FIELDS */
+.field-group { margin-bottom:11px; }
+.field-label { font-size:10px; font-weight:700; color:var(--text2); margin-bottom:4px; text-transform:uppercase; letter-spacing:0.4px; display:block; }
+select, input[type=text], input[type=number], textarea {
+  width:100%; padding:10px 11px; font-size:14px;
+  border:1px solid var(--border); border-radius:var(--radius);
+  background:var(--bg); color:var(--text);
+  -webkit-appearance:none; appearance:none;
+}
+select {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%23999' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 10px center;
+  background-color:var(--bg); padding-right:28px; cursor:pointer;
+}
+select:focus, input:focus, textarea:focus { outline:none; border-color:var(--purple); box-shadow:0 0 0 2px rgba(106,13,173,0.12); }
+textarea { resize:vertical; min-height:60px; font-family:inherit; }
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.three-col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+
+/* CUSTOM FIELD */
+.custom-input-wrap { margin-top:6px; }
+.custom-input { border-color:var(--purple) !important; background:var(--purple-light) !important; font-size:13px !important; padding:8px 10px !important; }
+.custom-hint { font-size:10px; color:var(--purple); margin-top:3px; }
+
+/* DIVIDER */
+.divider { height:1px; background:var(--border); margin:14px 0; }
+
+/* ACTION ROW */
+.action-row { display:flex; gap:8px; margin-top:16px; padding-bottom:8px; }
+.btn-finish { flex:2; padding:15px; background:var(--purple); color:#fff; border:none; border-radius:var(--radius-lg); font-size:15px; font-weight:700; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:all 0.15s; }
+.btn-finish:active { opacity:0.9; transform:scale(0.98); }
+.btn-finish.def { background:var(--purple2); }
+.btn-finish.st { background:var(--green); }
+.btn-discard { flex:1; padding:15px; background:var(--bg2); color:var(--text2); border:1px solid var(--border2); border-radius:var(--radius-lg); font-size:13px; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+
+/* LOG TAB */
+.stat-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:14px; }
+.stat-card { background:var(--bg2); border-radius:var(--radius); padding:12px 8px; text-align:center; }
+.stat-card .sv { font-size:24px; font-weight:600; color:var(--text); }
+.stat-card .sl { font-size:10px; color:var(--text3); margin-top:2px; text-transform:uppercase; letter-spacing:0.4px; }
+.log-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.log-header span { font-size:13px; font-weight:600; }
+.export-btn { font-size:12px; font-weight:600; padding:6px 12px; border:1px solid var(--purple); border-radius:var(--radius); background:none; color:var(--purple); cursor:pointer; }
+.play-card { background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius-lg); padding:10px 12px; margin-bottom:8px; position:relative; }
+.play-meta { font-size:10px; color:var(--text3); margin-bottom:4px; display:flex; align-items:center; gap:6px; }
+.play-summary { font-size:12px; color:var(--text); line-height:1.7; padding-right:28px; }
+.del-btn { position:absolute; top:10px; right:10px; background:none; border:none; font-size:18px; color:var(--text3); cursor:pointer; line-height:1; padding:2px; }
+.empty-log { text-align:center; padding:40px 16px; color:var(--text3); font-size:13px; line-height:2; }
+.badge { display:inline-block; font-size:10px; font-weight:700; padding:2px 7px; border-radius:99px; letter-spacing:0.5px; margin-right:4px; }
+.badge-off { background:var(--purple); color:#fff; }
+.badge-def { background:var(--purple2); color:#fff; }
+.badge-st  { background:var(--green); color:#fff; }
+
+/* SAVE BAR */
+.save-bar { display:flex; align-items:center; justify-content:space-between; background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); padding:8px 12px; margin-bottom:10px; font-size:12px; color:var(--text2); }
+.save-dot { width:8px; height:8px; border-radius:50%; background:#4caf50; flex-shrink:0; display:inline-block; margin-right:6px; }
+.save-dot.saving { background:#ff9800; animation:blink 0.6s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.clear-btn { font-size:11px; font-weight:600; padding:4px 10px; border:1px solid #c00; border-radius:var(--radius); background:none; color:#c00; cursor:pointer; }
+
+/* TOAST */
+.toast { position:fixed; bottom:28px; left:50%; transform:translateX(-50%); background:#1b5e20; color:#fff; padding:11px 22px; border-radius:24px; font-size:13px; font-weight:700; z-index:999; transition:opacity 0.3s; box-shadow:0 4px 18px rgba(0,0,0,0.3); pointer-events:none; display:none; white-space:nowrap; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <img src="./icon-192.jpg" alt="Keokuk Chiefs" class="helmet-logo">
+      <div class="top-bar-titles">
+        <div class="top-bar-main">Keokuk Football Analytics</div>
+        <div class="top-bar-sub">by D.A.D.S.</div>
+      </div>
+    </div>
+    <div class="qtr-wrap">
+      <span class="qtr-label">Quarter</span>
+      <select id="qtr-top" class="qtr-select" aria-label="Quarter">
+        <option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option>
+        <option>OT1</option><option>OT2</option><option>OT3</option><option>OT4</option><option>OT5</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tab-row" role="tablist">
+    <div class="tab active"    onclick="switchTab('offense')">Offense</div>
+    <div class="tab def"       onclick="switchTab('defense')">Defense</div>
+    <div class="tab st-tab"    onclick="switchTab('st')">Spec. Teams</div>
+    <div class="tab"           onclick="switchTab('log')">Log (<span id="log-count-tab">0</span>)</div>
+  </div>
+
+  <!-- ══════════════════════ OFFENSE ══════════════════════ -->
+  <div class="section active" id="sec-offense">
+
+    <button class="btn-begin" onclick="beginNewPlay('off')">+ Begin New Play — Offense</button>
+
+    <div id="form-off">
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="e-off-down">Down</label>
+          <select id="e-off-down" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>1st</option><option>2nd</option><option>3rd</option><option>4th</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-off-down-wrap" style="display:none">
+            <input type="text" id="e-off-down-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved for future use</div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-off-dist">Distance (yds)</label>
+          <input type="number" id="e-off-dist" placeholder="10" min="0" max="99">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="e-off-pos">Field Position</label>
+        <input type="text" id="e-off-pos" placeholder="e.g. OWN 35 or OPP 22">
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="e-off-form">Formation</label>
+          <select id="e-off-form" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>I-Form</option><option>Shotgun</option><option>Pistol</option><option>Singleback</option>
+            <option>Wildcat</option><option>Empty</option><option>Trips</option><option>Bunch</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-off-form-wrap" style="display:none">
+            <input type="text" id="e-off-form-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved for future use</div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-off-type">Play Type</label>
+          <select id="e-off-type" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>Run</option><option>Pass</option><option>Option</option><option>Screen</option>
+            <option>Trick</option><option>Kneel</option><option>Spike</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-off-type-wrap" style="display:none">
+            <input type="text" id="e-off-type-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved for future use</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="e-off-dir">Direction</label>
+          <select id="e-off-dir" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>Left</option><option>Middle</option><option>Right</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-off-dir-wrap" style="display:none">
+            <input type="text" id="e-off-dir-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved for future use</div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-off-yds">Yards Gained</label>
+          <input type="number" id="e-off-yds" placeholder="0" min="-99" max="99">
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="e-off-result">Result</label>
+          <select id="e-off-result" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>1st Down</option><option>Touchdown</option><option>Field Goal</option><option>Punt</option>
+            <option>Turnover-INT</option><option>Turnover-Fumble</option><option>Safety</option>
+            <option>No Gain</option><option>Loss of Yards</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-off-result-wrap" style="display:none">
+            <input type="text" id="e-off-result-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved for future use</div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-off-tack">Tackler</label>
+          <input type="text" id="e-off-tack" placeholder="Name">
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="e-off-qb">QB</label>
+          <input type="text" id="e-off-qb" placeholder="Name">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-off-ball">Carrier / Receiver</label>
+          <input type="text" id="e-off-ball" placeholder="Name">
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="three-col">
+        <div class="field-group">
+          <label class="field-label" for="e-off-front">Def. Front</label>
+          <select id="e-off-front" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>3-Man</option><option>4-Man</option><option>5-Man</option><option>6-Man</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-off-front-wrap" style="display:none">
+            <input type="text" id="e-off-front-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved</div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-off-cov">Coverage</label>
+          <select id="e-off-cov" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>Zone</option><option>Man</option><option>Mixed</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-off-cov-wrap" style="display:none">
+            <input type="text" id="e-off-cov-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved</div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-off-blitz">Blitz?</label>
+          <select id="e-off-blitz">
+            <option value="">—</option>
+            <option>Yes</option><option>No</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="e-off-notes">Notes</label>
+        <textarea id="e-off-notes" placeholder="Blocking scheme, coverage bust, adjustments, etc."></textarea>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-finish" onclick="finishPlay('off')">✓ Finish Play</button>
+      <button class="btn-discard" onclick="discardPlay('off')">Discard</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ DEFENSE ══════════════════════ -->
+  <div class="section" id="sec-defense">
+
+    <button class="btn-begin def" onclick="beginNewPlay('def')">+ Begin New Play — Defense</button>
+
+    <div id="form-def">
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="e-def-down">Down</label>
+          <select id="e-def-down" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>1st</option><option>2nd</option><option>3rd</option><option>4th</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-def-down-wrap" style="display:none">
+            <input type="text" id="e-def-down-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved for future use</div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-def-dist">Distance (yds)</label>
+          <input type="number" id="e-def-dist" placeholder="10" min="0" max="99">
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="e-def-pos">Field Position</label>
+        <input type="text" id="e-def-pos" placeholder="e.g. OWN 35 or OPP 22">
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="e-def-form">Their Formation</label>
+          <select id="e-def-form" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>I-Form</option><option>Shotgun</option><option>Pistol</option><option>Singleback</option>
+            <option>Wildcat</option><option>Empty</option><option>Trips</option><option>Bunch</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-def-form-wrap" style="display:none">
+            <input type="text" id="e-def-form-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved for future use</div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-def-type">Play Type</label>
+          <select id="e-def-type" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>Run</option><option>Pass</option><option>Option</option><option>Screen</option><option>Trick</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-def-type-wrap" style="display:none">
+            <input type="text" id="e-def-type-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved for future use</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="e-def-dir">Direction</label>
+          <select id="e-def-dir" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>Left</option><option>Middle</option><option>Right</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-def-dir-wrap" style="display:none">
+            <input type="text" id="e-def-dir-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved for future use</div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-def-yds">Yards Allowed</label>
+          <input type="number" id="e-def-yds" placeholder="0" min="-99" max="99">
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="e-def-result">Result</label>
+          <select id="e-def-result" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>1st Down</option><option>Touchdown</option><option>Field Goal</option><option>Punt</option>
+            <option>Turnover-INT</option><option>Turnover-Fumble</option><option>Safety</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-def-result-wrap" style="display:none">
+            <input type="text" id="e-def-result-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved for future use</div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-def-tack">Our Tackler</label>
+          <input type="text" id="e-def-tack" placeholder="Name">
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="e-def-qb">Their QB</label>
+          <input type="text" id="e-def-qb" placeholder="Name">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-def-ball">Carrier / Receiver</label>
+          <input type="text" id="e-def-ball" placeholder="Name">
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="three-col">
+        <div class="field-group">
+          <label class="field-label" for="e-def-front">Our Front</label>
+          <select id="e-def-front" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>3-Man</option><option>4-Man</option><option>5-Man</option><option>6-Man</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-def-front-wrap" style="display:none">
+            <input type="text" id="e-def-front-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved</div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-def-cov">Coverage</label>
+          <select id="e-def-cov" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>Zone</option><option>Man</option><option>Mixed</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-def-cov-wrap" style="display:none">
+            <input type="text" id="e-def-cov-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved</div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-def-blitz">We Blitzed?</label>
+          <select id="e-def-blitz">
+            <option value="">—</option>
+            <option>Yes</option><option>No</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="e-def-notes">Notes</label>
+        <textarea id="e-def-notes" placeholder="Assignment errors, gap discipline, coverage bust, etc."></textarea>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-finish def" onclick="finishPlay('def')">✓ Finish Play</button>
+      <button class="btn-discard" onclick="discardPlay('def')">Discard</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ SPECIAL TEAMS ══════════════════════ -->
+  <div class="section" id="sec-st">
+
+    <button class="btn-begin st" onclick="beginNewPlay('st')">+ Begin New Play — Special Teams</button>
+
+    <div id="form-st">
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="e-st-type">Play Type</label>
+          <select id="e-st-type" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>Kickoff</option><option>Kick Return</option><option>Punt</option><option>Punt Return</option>
+            <option>Field Goal Attempt</option><option>PAT Attempt</option><option>Onside Kick</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-st-type-wrap" style="display:none">
+            <input type="text" id="e-st-type-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved for future use</div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-st-poss">Our Possession?</label>
+          <select id="e-st-poss">
+            <option value="">—</option>
+            <option>Yes</option><option>No</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="e-st-ourk">Our Kicker / Punter</label>
+          <input type="text" id="e-st-ourk" placeholder="Name">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-st-theirret">Their Returner</label>
+          <input type="text" id="e-st-theirret" placeholder="Name">
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="e-st-kdist">Kick / Punt Distance (yds)</label>
+          <input type="number" id="e-st-kdist" placeholder="55" min="0">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-st-ret">Return Yards</label>
+          <input type="number" id="e-st-ret" placeholder="0" min="0">
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="field-group">
+          <label class="field-label" for="e-st-fgdist">FG / PAT Distance (yds)</label>
+          <input type="number" id="e-st-fgdist" placeholder="38" min="0">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-st-fgres">FG / PAT Result</label>
+          <select id="e-st-fgres" onchange="handleDropdown(this)">
+            <option value="">—</option>
+            <option>Good</option><option>No Good</option><option>Blocked</option><option>Fake Run</option><option>Fake Pass</option>
+            <option value="__custom__">+ Add Custom...</option>
+          </select>
+          <div class="custom-input-wrap" id="e-st-fgres-wrap" style="display:none">
+            <input type="text" id="e-st-fgres-custom" class="custom-input" placeholder="Type custom value...">
+            <div class="custom-hint">Will be saved for future use</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="three-col">
+        <div class="field-group">
+          <label class="field-label" for="e-st-tb">Touchback?</label>
+          <select id="e-st-tb">
+            <option value="">—</option>
+            <option>Yes</option><option>No</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-st-fc">Fair Catch?</label>
+          <select id="e-st-fc">
+            <option value="">—</option>
+            <option>Yes</option><option>No</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="e-st-pen">Penalty?</label>
+          <select id="e-st-pen">
+            <option value="">—</option>
+            <option>Yes</option><option>No</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="e-st-notes">Notes</label>
+        <textarea id="e-st-notes" placeholder="Coverage, snap issue, block, penalty details, etc."></textarea>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn-finish st" onclick="finishPlay('st')">✓ Finish Play</button>
+      <button class="btn-discard" onclick="discardPlay('st')">Discard</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════ LOG ══════════════════════ -->
+  <div class="section" id="sec-log">
+    <div class="stat-row">
+      <div class="stat-card"><div class="sv" id="stat-off">0</div><div class="sl">Offense</div></div>
+      <div class="stat-card"><div class="sv" id="stat-def">0</div><div class="sl">Defense</div></div>
+      <div class="stat-card"><div class="sv" id="stat-st">0</div><div class="sl">Spec. Teams</div></div>
+    </div>
+    <div class="save-bar">
+      <div><span class="save-dot" id="save-dot"></span><span id="save-status">Auto-saved to this device</span></div>
+      <button class="clear-btn" onclick="clearGame()">Clear Game</button>
+    </div>
+    <div class="log-header">
+      <span id="log-count-lbl">0 plays logged</span>
+      <button class="export-btn" onclick="exportCSV()">&#8659; Export CSV</button>
+    </div>
+    <div id="play-log">
+      <div class="empty-log">No plays logged yet.<br>Use the tabs above to log your plays.</div>
+    </div>
+  </div>
+
+</div><!-- end .app -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────────
+var plays = [];
+var saveTimer = null;
+var playCounter = 1;
+var STORAGE_KEY = 'kfk_plays_v1';
+var CUSTOM_KEY  = 'kfk_custom_v1';
+var customOptions = {};
+
+// ── Persistence ────────────────────────────────────────────────────────────────
+function loadPlays() {
+  try {
+    var r = localStorage.getItem(STORAGE_KEY);
+    if (r) { plays = JSON.parse(r); playCounter = plays.length + 1; }
+  } catch(e) {}
+  updateCounts();
+}
+
+function savePlays() {
+  var dot = g('save-dot'), st = g('save-status');
+  if (dot) dot.classList.add('saving');
+  if (st) st.textContent = 'Saving...';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(plays));
+      if (dot) dot.classList.remove('saving');
+      var now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (st) st.textContent = 'Saved at ' + now;
+    } catch(e) {
+      if (st) st.textContent = 'Save failed';
+    }
+  }, 400);
+}
+
+function clearGame() {
+  if (!plays.length) { alert('No plays to clear.'); return; }
+  if (confirm('Clear all ' + plays.length + ' plays? Export CSV first if needed.')) {
+    plays = []; playCounter = 1;
+    try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+    updateCounts();
+    renderLog();
+    var s = g('save-status');
+    if (s) s.textContent = 'Cleared';
+  }
+}
+
+// ── Custom Options ─────────────────────────────────────────────────────────────
+function loadCustomOptions() {
+  try {
+    var saved = localStorage.getItem(CUSTOM_KEY);
+    if (saved) customOptions = JSON.parse(saved);
+  } catch(e) {}
+  Object.keys(customOptions).forEach(function(fid) {
+    var sel = g(fid);
+    if (!sel) return;
+    (customOptions[fid] || []).forEach(function(v) { injectOption(sel, v); });
+  });
+}
+
+function injectOption(sel, value) {
+  var already = Array.from(sel.options).some(function(o) { return o.value === value; });
+  if (already) return;
+  var opt = document.createElement('option');
+  opt.value = value;
+  opt.textContent = value;
+  var last = sel.options[sel.options.length - 1]; // "Add Custom..." is always last
+  sel.insertBefore(opt, last);
+}
+
+function persistCustom(fieldId, value) {
+  if (!value) return;
+  if (!customOptions[fieldId]) customOptions[fieldId] = [];
+  if (customOptions[fieldId].indexOf(value) === -1) {
+    customOptions[fieldId].push(value);
+    try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(customOptions)); } catch(e) {}
+    var sel = g(fieldId);
+    if (sel) injectOption(sel, value);
+  }
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+function g(id) { return document.getElementById(id); }
+
+function handleDropdown(sel) {
+  var wrap = g(sel.id + '-wrap');
+  if (!wrap) return;
+  if (sel.value === '__custom__') {
+    wrap.style.display = 'block';
+    var inp = g(sel.id + '-custom');
+    if (inp) { inp.focus(); }
+  } else {
+    wrap.style.display = 'none';
+    var inp = g(sel.id + '-custom');
+    if (inp) inp.value = '';
+  }
+}
+
+function getVal(fieldId, isSelect) {
+  var el = g(fieldId);
+  if (!el) return '';
+  if (isSelect) {
+    if (el.value === '__custom__') {
+      var ci = g(fieldId + '-custom');
+      return ci ? ci.value.trim() : '';
+    }
+    return el.value;
+  }
+  return el.value.trim();
+}
+
+function processCustomFields(section) {
+  var form = g('form-' + section);
+  if (!form) return;
+  form.querySelectorAll('select').forEach(function(sel) {
+    if (sel.value === '__custom__') {
+      var ci = g(sel.id + '-custom');
+      if (ci && ci.value.trim()) persistCustom(sel.id, ci.value.trim());
+    }
+  });
+}
+
+function formHasData(section) {
+  var form = g('form-' + section);
+  if (!form) return false;
+  var found = false;
+  form.querySelectorAll('select').forEach(function(sel) {
+    if (sel.value && sel.value !== '__custom__') found = true;
+    if (sel.value === '__custom__') {
+      var ci = g(sel.id + '-custom');
+      if (ci && ci.value.trim()) found = true;
+    }
+  });
+  if (!found) {
+    form.querySelectorAll('input[type=text], input[type=number]').forEach(function(inp) {
+      if (inp.value.trim()) found = true;
+    });
+  }
+  if (!found) {
+    form.querySelectorAll('textarea').forEach(function(ta) {
+      if (ta.value.trim()) found = true;
+    });
+  }
+  return found;
+}
+
+function clearFormFields(section) {
+  var form = g('form-' + section);
+  if (!form) return;
+  form.querySelectorAll('select').forEach(function(sel) {
+    sel.value = '';
+    var wrap = g(sel.id + '-wrap');
+    if (wrap) wrap.style.display = 'none';
+    var ci = g(sel.id + '-custom');
+    if (ci) ci.value = '';
+  });
+  form.querySelectorAll('input').forEach(function(inp) { inp.value = ''; });
+  form.querySelectorAll('textarea').forEach(function(ta) { ta.value = ''; });
+}
+
+function showToast(msg) {
+  var t = g('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.style.display = 'block';
+  t.style.opacity = '1';
+  setTimeout(function() {
+    t.style.opacity = '0';
+    setTimeout(function() { t.style.display = 'none'; }, 350);
+  }, 2000);
+}
+
+// ── Tab switching ──────────────────────────────────────────────────────────────
+function switchTab(name) {
+  var names = ['offense', 'defense', 'st', 'log'];
+  document.querySelectorAll('.tab').forEach(function(tab, i) {
+    tab.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.section').forEach(function(sec) {
+    sec.classList.remove('active');
+  });
+  g('sec-' + name).classList.add('active');
+  if (name === 'log') renderLog();
+}
+
+// ── Play lifecycle ─────────────────────────────────────────────────────────────
+function beginNewPlay(section) {
+  if (formHasData(section)) {
+    if (!confirm('Clear the current form and start fresh?')) return;
+  }
+  clearFormFields(section);
+  var form = g('form-' + section);
+  if (form) {
+    var first = form.querySelector('select, input[type=text], input[type=number]');
+    if (first) first.focus();
+  }
+}
+
+function discardPlay(section) {
+  if (!formHasData(section)) return;
+  if (confirm('Discard the current form data?')) clearFormFields(section);
+}
+
+function finishPlay(section) {
+  processCustomFields(section);
+  var quarter = g('qtr-top') ? g('qtr-top').value : 'Q1';
+  var num = playCounter++;
+  var play = { id: num, quarter: quarter, type: section, timestamp: new Date().toISOString() };
+
+  if (section === 'off') {
+    play.down        = getVal('e-off-down',   true);
+    play.dist        = getVal('e-off-dist',   false);
+    play.fieldPos    = getVal('e-off-pos',    false);
+    play.formation   = getVal('e-off-form',   true);
+    play.playType    = getVal('e-off-type',   true);
+    play.direction   = getVal('e-off-dir',    true);
+    play.yards       = getVal('e-off-yds',    false);
+    play.result      = getVal('e-off-result', true);
+    play.tackler     = getVal('e-off-tack',   false);
+    play.qb          = getVal('e-off-qb',     false);
+    play.ballCarrier = getVal('e-off-ball',   false);
+    play.front       = getVal('e-off-front',  true);
+    play.coverage    = getVal('e-off-cov',    true);
+    play.blitz       = getVal('e-off-blitz',  false);
+    play.notes       = getVal('e-off-notes',  false);
+  } else if (section === 'def') {
+    play.down        = getVal('e-def-down',   true);
+    play.dist        = getVal('e-def-dist',   false);
+    play.fieldPos    = getVal('e-def-pos',    false);
+    play.formation   = getVal('e-def-form',   true);
+    play.playType    = getVal('e-def-type',   true);
+    play.direction   = getVal('e-def-dir',    true);
+    play.yards       = getVal('e-def-yds',    false);
+    play.result      = getVal('e-def-result', true);
+    play.tackler     = getVal('e-def-tack',   false);
+    play.qb          = getVal('e-def-qb',     false);
+    play.ballCarrier = getVal('e-def-ball',   false);
+    play.front       = getVal('e-def-front',  true);
+    play.coverage    = getVal('e-def-cov',    true);
+    play.blitz       = getVal('e-def-blitz',  false);
+    play.notes       = getVal('e-def-notes',  false);
+  } else {
+    play.stType      = getVal('e-st-type',     true);
+    play.possession  = getVal('e-st-poss',     false);
+    play.kicker      = getVal('e-st-ourk',     false);
+    play.returner    = getVal('e-st-theirret', false);
+    play.kickDist    = getVal('e-st-kdist',    false);
+    play.returnYards = getVal('e-st-ret',      false);
+    play.fgDist      = getVal('e-st-fgdist',   false);
+    play.fgResult    = getVal('e-st-fgres',    true);
+    play.touchback   = getVal('e-st-tb',       false);
+    play.fairCatch   = getVal('e-st-fc',       false);
+    play.penalty     = getVal('e-st-pen',      false);
+    play.notes       = getVal('e-st-notes',    false);
+  }
+
+  plays.push(play);
+  savePlays();
+  updateCounts();
+  clearFormFields(section);
+  showToast('Play #' + num + ' logged!');
+}
+
+// ── Counts ─────────────────────────────────────────────────────────────────────
+function updateCounts() {
+  var off   = plays.filter(function(p) { return p.type === 'off'; }).length;
+  var def   = plays.filter(function(p) { return p.type === 'def'; }).length;
+  var st    = plays.filter(function(p) { return p.type === 'st';  }).length;
+  var total = plays.length;
+  var e;
+  e = g('stat-off');       if (e) e.textContent = off;
+  e = g('stat-def');       if (e) e.textContent = def;
+  e = g('stat-st');        if (e) e.textContent = st;
+  e = g('log-count-tab');  if (e) e.textContent = total;
+  e = g('log-count-lbl');  if (e) e.textContent = total + ' play' + (total !== 1 ? 's' : '') + ' logged';
+}
+
+// ── Render log ─────────────────────────────────────────────────────────────────
+function renderLog() {
+  var el = g('play-log');
+  if (!el) return;
+  if (!plays.length) {
+    el.innerHTML = '<div class="empty-log">No plays logged yet.<br>Use the tabs above to log your plays.</div>';
+    return;
+  }
+  var html = '';
+  for (var i = plays.length - 1; i >= 0; i--) {
+    var p = plays[i];
+    var badge =
+      p.type === 'off' ? '<span class="badge badge-off">OFF</span>' :
+      p.type === 'def' ? '<span class="badge badge-def">DEF</span>' :
+                         '<span class="badge badge-st">ST</span>';
+    var summary = buildSummary(p);
+    html += '<div class="play-card">';
+    html += '<div class="play-meta">' + badge + p.quarter + ' &bull; Play #' + p.id + '</div>';
+    html += '<div class="play-summary">' + esc(summary) + '</div>';
+    html += '<button class="del-btn" onclick="deletePlay(' + i + ')" title="Delete">&times;</button>';
+    html += '</div>';
+  }
+  el.innerHTML = html;
+  updateCounts();
+}
+
+function buildSummary(p) {
+  var parts = [];
+  if (p.type === 'off' || p.type === 'def') {
+    var dn = p.down ? p.down + (p.dist ? ' & ' + p.dist : '') : '';
+    if (dn) parts.push(dn);
+    if (p.fieldPos) parts.push(p.fieldPos);
+    var playDesc = [p.formation, p.playType, p.direction].filter(Boolean).join(' ');
+    if (playDesc) parts.push(playDesc);
+    if (p.yards !== undefined && p.yards !== '') {
+      parts.push(p.yards + ' yds' + (p.type === 'def' ? ' allowed' : ''));
+    }
+    if (p.result) parts.push(p.result);
+    var players = [p.qb, p.ballCarrier, p.tackler].filter(Boolean).join(' / ');
+    if (players) parts.push(players);
+    var defInfo = [p.front, p.coverage, p.blitz === 'Yes' ? 'Blitz' : ''].filter(Boolean).join(' ');
+    if (defInfo) parts.push(defInfo);
+  } else {
+    if (p.stType) parts.push(p.stType);
+    if (p.kickDist) parts.push(p.kickDist + ' yd kick/punt');
+    if (p.returnYards) parts.push(p.returnYards + ' yd return');
+    if (p.fgDist) parts.push(p.fgDist + ' yd FG/PAT');
+    if (p.fgResult) parts.push(p.fgResult);
+    if (p.touchback === 'Yes') parts.push('Touchback');
+    if (p.fairCatch === 'Yes') parts.push('Fair Catch');
+    if (p.penalty === 'Yes') parts.push('Penalty');
+    var people = [p.kicker, p.returner].filter(Boolean).join(' / ');
+    if (people) parts.push(people);
+  }
+  if (p.notes) parts.push('Note: ' + p.notes);
+  return parts.join(' | ') || '(no details)';
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function deletePlay(idx) {
+  if (confirm('Delete play #' + plays[idx].id + '?')) {
+    plays.splice(idx, 1);
+    savePlays();
+    renderLog();
+  }
+}
+
+// ── CSV Export ─────────────────────────────────────────────────────────────────
+function exportCSV() {
+  if (!plays.length) { alert('No plays to export.'); return; }
+  var headers = [
+    'ID','Quarter','Type',
+    'Down','Distance','Field Position','Formation','Play Type','Direction','Yards','Result',
+    'QB','Ball Carrier','Tackler','Def Front','Coverage','Blitz',
+    'ST Type','Our Possession','Kicker','Their Returner','Kick Dist','Return Yards',
+    'FG Dist','FG Result','Touchback','Fair Catch','Penalty',
+    'Notes','Timestamp'
+  ];
+  var rows = plays.map(function(p) {
+    return [
+      p.id || '', p.quarter || '', p.type || '',
+      p.down || '', p.dist || '', p.fieldPos || '', p.formation || '', p.playType || '',
+      p.direction || '', p.yards || '', p.result || '',
+      p.qb || '', p.ballCarrier || '', p.tackler || '', p.front || '', p.coverage || '', p.blitz || '',
+      p.stType || '', p.possession || '', p.kicker || '', p.returner || '',
+      p.kickDist || '', p.returnYards || '', p.fgDist || '', p.fgResult || '',
+      p.touchback || '', p.fairCatch || '', p.penalty || '',
+      p.notes || '', p.timestamp || ''
+    ].map(function(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(',');
+  });
+  var csv = headers.join(',') + '\n' + rows.join('\n');
+  var blob = new Blob([csv], { type: 'text/csv' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'keokuk-plays-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+loadPlays();
+loadCustomOptions();
+</script>
+</body>
+</html>
